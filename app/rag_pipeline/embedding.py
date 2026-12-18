@@ -17,16 +17,16 @@ class GetEmbeddingModels:
         - Architecture: ONNX Runtime with multi-threaded CPU inference.
         - Memory Footprint: ~50MB RAM (no PyTorch bloat).
         - Speed: ~2 seconds for 183 chunks on CPU (20x faster than PyTorch, 50x faster than Ollama).
-        - Default Model: sentence-transformers/paraphrase-multilingual-mpnet-base-v2 (768-dim, native Hindi + Hinglish + English).
+        - Default Model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (384-dim, native Hindi + Hinglish + English, 5x smaller & 13x faster on CPU).
         - Local Disk Caching: Saves ONNX weights to disk once, reloads instantly with 0 downloads on subsequent runs.
         """
         resolved_model = model_name or os.getenv(
             "FASTEMBED_MODEL",
-            os.getenv("HF_EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-mpnet-base-v2")
+            os.getenv("HF_EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
         )
         cache_folder = os.getenv("FASTEMBED_CACHE_PATH") or os.getenv("HF_HOME") or ".embeddings/.cache"
         os.makedirs(cache_folder, exist_ok=True)
-        threads = int(os.getenv("EMBEDDING_THREADS", "4"))
+        threads = int(os.getenv("EMBEDDING_THREADS", str(os.cpu_count() or 4)))
 
         from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
         logger.info(

@@ -109,29 +109,29 @@ export default function SettingsModal({ isOpen, onClose }) {
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-[2rem] border-cartoon shadow-neubrutalism overflow-hidden relative"
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] border-cartoon shadow-neubrutalism overflow-hidden relative text-slate-900 dark:text-slate-100 transition-colors"
           >
             {/* Header / Tabs */}
-            <div className="bg-slate-50 border-b-2 border-slate-200 px-6 pt-6 pb-0 flex items-end justify-between relative">
+            <div className="bg-slate-50 dark:bg-slate-800 border-b-2 border-slate-200 dark:border-slate-700 px-6 pt-6 pb-0 flex items-end justify-between relative">
               <div className="flex gap-4">
                 <button
                   onClick={() => { setActiveTab("profile"); setError(null); }}
-                  className={`pb-4 px-2 font-bold text-lg cursor-pointer transition-colors border-b-4 relative top-[2px] ${activeTab === "profile" ? "border-slate-800 text-slate-800" : "border-transparent text-slate-400 hover:text-slate-600"}`}
+                  className={`pb-4 px-2 font-bold text-lg cursor-pointer transition-colors border-b-4 relative top-[2px] ${activeTab === "profile" ? "border-slate-800 dark:border-white text-slate-800 dark:text-white" : "border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"}`}
                 >
                   Profile
                 </button>
                 <button
                   onClick={() => { setActiveTab("security"); setError(null); }}
-                  className={`pb-4 px-2 font-bold text-lg cursor-pointer transition-colors border-b-4 relative top-[2px] ${activeTab === "security" ? "border-slate-800 text-slate-800" : "border-transparent text-slate-400 hover:text-slate-600"}`}
+                  className={`pb-4 px-2 font-bold text-lg cursor-pointer transition-colors border-b-4 relative top-[2px] ${activeTab === "security" ? "border-slate-800 dark:border-white text-slate-800 dark:text-white" : "border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"}`}
                 >
                   Security
                 </button>
               </div>
               <button
                 onClick={handleClose}
-                className="absolute top-4 right-4 p-2 bg-slate-200 hover:bg-slate-300 rounded-full transition-colors z-10"
+                className="absolute top-4 right-4 p-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-full transition-colors z-10 cursor-pointer"
               >
-                <X size={20} className="text-slate-600" />
+                <X size={20} className="text-slate-600 dark:text-slate-300" />
               </button>
             </div>
 
@@ -141,8 +141,8 @@ export default function SettingsModal({ isOpen, onClose }) {
                   <div className="w-20 h-20 bg-pastel-mint rounded-full flex items-center justify-center mb-6 border-cartoon shadow-neubrutalism-sm rotate-[-5deg]">
                     <CheckCircle2 size={40} className="text-slate-800" />
                   </div>
-                  <h2 className="text-2xl font-heading text-slate-800 mb-2">Success!</h2>
-                  <p className="text-slate-600 font-medium">Your changes have been saved.</p>
+                  <h2 className="text-2xl font-heading text-slate-800 dark:text-white mb-2">Success!</h2>
+                  <p className="text-slate-600 dark:text-slate-300 font-medium">Your changes have been saved.</p>
                 </div>
               ) : (
                 <>
@@ -150,7 +150,7 @@ export default function SettingsModal({ isOpen, onClose }) {
                     <motion.div
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="p-3 mb-4 rounded-xl border-2 font-semibold text-sm bg-red-100 border-red-400 text-red-800"
+                      className="p-3 mb-4 rounded-xl border-2 font-semibold text-sm bg-red-100 dark:bg-red-950/60 border-red-400 dark:border-red-800 text-red-800 dark:text-red-300"
                     >
                       {error}
                     </motion.div>
@@ -166,30 +166,30 @@ export default function SettingsModal({ isOpen, onClose }) {
                       className="flex flex-col gap-4"
                     >
                       <div className="flex gap-4">
-                        <div className="floating-label relative">
+                        <div className="floating-label relative w-full">
                           <input
                             type="text"
                             required
                             value={firstName}
                             onChange={(e) => setFirstName(e.target.value)}
-                            className="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-slate-800 focus:ring-0 outline-none transition-colors bg-slate-50 font-medium placeholder-shown:text-slate-400"
+                            className="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 dark:border-slate-700 focus:border-slate-800 dark:focus:border-slate-300 focus:ring-0 outline-none transition-colors bg-slate-50 dark:bg-slate-800 font-medium text-slate-900 dark:text-white placeholder-shown:text-slate-400"
                             placeholder=" "
                           />
-                          <label className="text-slate-500">First Name</label>
+                          <label className="text-slate-500 dark:text-slate-400">First Name</label>
                         </div>
                       </div>
 
                       <div className="flex gap-4">
-                        <div className="floating-label relative">
+                        <div className="floating-label relative w-full">
                           <input
                             type="text"
                             required
                             value={lastName}
                             onChange={(e) => setLastName(e.target.value)}
-                            className="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-slate-800 focus:ring-0 outline-none transition-colors bg-slate-50 font-medium placeholder-shown:text-slate-400"
+                            className="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 dark:border-slate-700 focus:border-slate-800 dark:focus:border-slate-300 focus:ring-0 outline-none transition-colors bg-slate-50 dark:bg-slate-800 font-medium text-slate-900 dark:text-white placeholder-shown:text-slate-400"
                             placeholder=" "
                           />
-                          <label className="text-slate-500">Last Name</label>
+                          <label className="text-slate-500 dark:text-slate-400">Last Name</label>
                         </div>
                       </div>
 
@@ -199,11 +199,21 @@ export default function SettingsModal({ isOpen, onClose }) {
                           required
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
-                          className="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-slate-800 focus:ring-0 outline-none transition-colors bg-slate-50 font-medium placeholder-shown:text-slate-400"
+                          className="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 dark:border-slate-700 focus:border-slate-800 dark:focus:border-slate-300 focus:ring-0 outline-none transition-colors bg-slate-50 dark:bg-slate-800 font-medium text-slate-900 dark:text-white placeholder-shown:text-slate-400"
                           placeholder=" "
                         />
-                        <label className="text-slate-500">Username</label>
+                        <label className="text-slate-500 dark:text-slate-400">Username</label>
                       </div>
+
+                      <motion.button
+                        type="submit"
+                        disabled={isLoading}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="w-full py-3.5 mt-2 bg-pastel-mint border-cartoon rounded-2xl shadow-neubrutalism-sm font-black text-slate-900 hover:bg-pastel-yellow transition-colors disabled:opacity-70 cursor-pointer"
+                      >
+                        {isLoading ? "Saving..." : "Save Profile"}
+                      </motion.button>
                     </motion.form>
                   ) : (
                     <motion.form
@@ -215,21 +225,21 @@ export default function SettingsModal({ isOpen, onClose }) {
                       className="flex flex-col gap-4"
                     >
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-sm font-bold text-slate-700 ml-2">Current Password</label>
+                        <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">Current Password</label>
                         <div className="floating-label relative">
                           <input
                             type={showCurrentPassword ? "text" : "password"}
                             required
                             value={currentPassword}
                             onChange={(e) => setCurrentPassword(e.target.value)}
-                            className="w-full px-4 py-3 pr-12 rounded-2xl border-2 border-slate-300 focus:border-slate-800 focus:ring-0 outline-none transition-colors bg-slate-50 font-medium placeholder-shown:text-slate-400"
+                            className="w-full px-4 py-3 pr-12 rounded-2xl border-2 border-slate-300 dark:border-slate-700 focus:border-slate-800 dark:focus:border-slate-300 focus:ring-0 outline-none transition-colors bg-slate-50 dark:bg-slate-800 font-medium text-slate-900 dark:text-white placeholder-shown:text-slate-400"
                             placeholder=" "
                           />
-                          <label className="text-slate-500">Current Password</label>
+                          <label className="text-slate-500 dark:text-slate-400">Current Password</label>
                           <button
                             type="button"
                             onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                            className="password-toggle-btn"
+                            className="password-toggle-btn text-slate-600 dark:text-slate-400"
                             aria-label={showCurrentPassword ? "Hide password" : "Show password"}
                           >
                             {showCurrentPassword ? "Hide" : "Show"}
@@ -238,21 +248,21 @@ export default function SettingsModal({ isOpen, onClose }) {
                       </div>
 
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-sm font-bold text-slate-700 ml-2">New Password</label>
+                        <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">New Password</label>
                         <div className="floating-label relative">
                           <input
                             type={showNewPassword ? "text" : "password"}
                             required
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            className="w-full px-4 py-3 pr-12 rounded-2xl border-2 border-slate-300 focus:border-slate-800 focus:ring-0 outline-none transition-colors bg-slate-50 font-medium placeholder-shown:text-slate-400"
+                            className="w-full px-4 py-3 pr-12 rounded-2xl border-2 border-slate-300 dark:border-slate-700 focus:border-slate-800 dark:focus:border-slate-300 focus:ring-0 outline-none transition-colors bg-slate-50 dark:bg-slate-800 font-medium text-slate-900 dark:text-white placeholder-shown:text-slate-400"
                             placeholder=" "
                           />
-                          <label className="text-slate-500">New Password</label>
+                          <label className="text-slate-500 dark:text-slate-400">New Password</label>
                           <button
                             type="button"
                             onClick={() => setShowNewPassword(!showNewPassword)}
-                            className="password-toggle-btn"
+                            className="password-toggle-btn text-slate-600 dark:text-slate-400"
                             aria-label={showNewPassword ? "Hide password" : "Show password"}
                           >
                             {showNewPassword ? "Hide" : "Show"}
@@ -265,7 +275,7 @@ export default function SettingsModal({ isOpen, onClose }) {
                         disabled={isLoading || !isPasswordValid || !currentPassword}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.95 }}
-                        className="w-full py-3.5 mt-2 bg-slate-800 rounded-2xl border-cartoon shadow-neubrutalism-sm font-bold text-white hover:bg-slate-700 transition-colors disabled:opacity-70 disabled:hover:scale-100 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="w-full py-3.5 mt-2 bg-pastel-mint border-cartoon rounded-2xl shadow-neubrutalism-sm font-black text-slate-900 hover:bg-pastel-yellow transition-colors disabled:opacity-70 disabled:hover:scale-100 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {isLoading ? (
                           <>

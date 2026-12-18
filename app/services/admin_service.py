@@ -5,6 +5,7 @@ from uuid import UUID
 
 from app.models.models import User, Video, Conversation, UserRole
 from app.services.video_service import VideoService
+from app.services.rag_service import RagService
 
 class AdminService:
     @staticmethod
@@ -55,9 +56,14 @@ class AdminService:
     @staticmethod
     async def delete_video(video_id: UUID, db: AsyncSession):
         video_service = VideoService()
-        return await video_service.delete_video(video_id=video_id, db=db)
+        result = await video_service.delete_video(video_id=video_id, db=db)
+        # Bust cached RAG chain so stale retriever is not reused after deletion
+        RagService._chain_cache.pop(str(video_id), None)
+        return result
 
     @staticmethod
     async def reprocess_video(video_id: UUID, db: AsyncSession):
         video_service = VideoService()
+        # Bust cached chain so next chat request rebuilds with fresh embeddings
+        RagService._chain_cache.pop(str(video_id), None)
         return await video_service.reprocess_video(video_id=video_id, db=db)

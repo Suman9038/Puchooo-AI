@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Puchooo AI — Curious P Symbol</title>
+  <g id="symbol">
+    <path fill="#7C3AED" fill-rule="evenodd" d="
+      M 72 24
+      H 144
+      A 64 64 0 0 1 144 152
+      H 96
+      V 152
+      A 24 24 0 0 1 48 152
+      V 48
+      A 24 24 0 0 1 72 24
+      Z
+      M 108 56
+      L 108 120
+      L 163 88
+      Z
+    "/>
+    <circle fill="#4ADE80" cx="72" cy="212" r="24"/>
+  </g>
+</svg>

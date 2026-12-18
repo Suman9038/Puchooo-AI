@@ -18,8 +18,12 @@ async def lifespan(app: FastAPI):
     try:
         qdrant = QdrantService()
         qdrant.create_collection()
+        # Eagerly warm up the FastEmbed ONNX model so the first indexing
+        # request doesn't pay the 20-40s cold-start cost on-demand.
+        _ = qdrant.embedding
+        logger.info("Embedding model warmed up successfully.")
     except Exception as e:
-        logger.warning(f"Note on initial Qdrant check during startup: {e}")
+        logger.warning(f"Note on initial Qdrant/embedding warm-up during startup: {e}")
     yield           
     logger.info("Shutting down Puchooo AI...")                   
     await engine.dispose() 

@@ -2,6 +2,7 @@ from fastapi import FastAPI, status
 from typing import Any, Callable
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 
 class PuchoooAIException(Exception):
     """
@@ -43,6 +44,12 @@ class RefreshTokenRequired(PuchoooAIException):
 class UserAlreadyExists(PuchoooAIException):
     """
     User has provided an email for that a user with same email already exists.
+    """
+    pass
+
+class UsernameAlreadyExists(PuchoooAIException):
+    """
+    User has provided a username that already exists.
     """
     pass
 
@@ -147,6 +154,39 @@ def create_exception_handler(status_code: int, initial_detail: Any) -> Callable[
     return exception_handler
 
 def register_exception_handlers(app: FastAPI):
+    app.add_exception_handler(
+        UsernameAlreadyExists,
+        create_exception_handler(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            initial_detail={
+                "message": "Username is already taken. Please choose another username.",
+                "error_code": "ERR_USERNAME_ALREADY_EXISTS"
+            }
+        )
+    )
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_exception_handler(request: Request, exc: IntegrityError):
+        error_msg = str(exc)
+        if "ix_users_username" in error_msg or "users_username_key" in error_msg or "username" in error_msg.lower():
+            detail = "Username is already taken. Please choose another username."
+            code = "ERR_USERNAME_ALREADY_EXISTS"
+        elif "ix_users_email" in error_msg or "users_email_key" in error_msg or "email" in error_msg.lower():
+            detail = "An account with this email already exists."
+            code = "ERR_USER_ALREADY_EXISTS"
+        else:
+            detail = "Database integrity error. Duplicate or invalid data provided."
+            code = "ERR_INTEGRITY_ERROR"
+
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "message": detail,
+                "detail": detail,
+                "error_code": code
+            }
+        )
+
     app.add_exception_handler(
         UserAlreadyExists,
         create_exception_handler(

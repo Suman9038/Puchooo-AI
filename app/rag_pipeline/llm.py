@@ -68,7 +68,7 @@ class LLMModels:
     def get_groq_llm():
         if not settings.GROQ_API_KEY:
             return None
-        groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+        groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
         return ChatGroq(
             model=groq_model,
             verbose=False,
@@ -81,6 +81,17 @@ class LLMModels:
     def get_ollama_model():
         ollama_base_url = os.getenv("OLLAMA_BASE_URL") or os.getenv("OLLAMA_HOST") or "http://localhost:11434"
         ollama_model = os.getenv("OLLAMA_MODEL", "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
+
+        # Fast probe to check if Ollama server is actually running on host before adding to chain (prevents hanging)
+        try:
+            import urllib.request
+            req = urllib.request.Request(f"{ollama_base_url.rstrip('/')}/api/tags", headers={"User-Agent": "PuchoooAI"})
+            with urllib.request.urlopen(req, timeout=1.0) as resp:
+                if resp.status != 200:
+                    return None
+        except Exception:
+            return None
+
         return ChatOllama(
             base_url=ollama_base_url,
             model=ollama_model,
@@ -106,8 +117,8 @@ class LLMModels:
     def get_fallback_router_llm():
         """
         Dynamic LLM Fallback Router:
-        - VPS / Production Mode: Groq -> Gemini -> OpenRouter -> Ollama
-        - Local Development Mode: Groq -> Ollama -> Gemini -> OpenRouter
+        - VPS / Production Mode: Groq -> Gemini -> OpenRouter
+        - Local Development Mode: Groq -> Gemini -> OpenRouter -> Ollama
         - Custom Chain: Configurable via LLM_FALLBACK_CHAIN env var
         """
         app_env = os.getenv("APP_ENV", os.getenv("ENVIRONMENT", "development")).strip().lower()
@@ -116,11 +127,11 @@ class LLMModels:
         if custom_chain:
             providers = [p.strip().lower() for p in custom_chain.split(",") if p.strip()]
         elif app_env in ("production", "prod", "vps"):
-            # VPS chain: Groq -> Gemini -> OpenRouter -> Ollama
-            providers = ["groq", "gemini", "openrouter", "ollama"]
+            # VPS / Cloud: Groq -> Gemini -> OpenRouter (no Ollama on VPS)
+            providers = ["groq", "gemini", "openrouter"]
         else:
-            # Local Dev chain: Groq -> Ollama -> Gemini -> OpenRouter
-            providers = ["groq", "ollama", "gemini", "openrouter"]
+            # Local Dev: Groq -> Gemini -> OpenRouter -> Ollama (last fallback)
+            providers = ["groq", "gemini", "openrouter", "ollama"]
 
         # If PRIMARY_LLM is explicitly specified and in providers, ensure it is first
         primary_choice = os.getenv("PRIMARY_LLM")
@@ -156,7 +167,27 @@ class LLMModels:
 
     @staticmethod
     def get_model_name():
-        return os.getenv("GROQ_MODEL", "Llama 3.3 70B (Groq)")
+        custom_chain = os.getenv("LLM_FALLBACK_CHAIN")
+        primary = os.getenv("PRIMARY_LLM")
+        if not primary and custom_chain:
+            primary = custom_chain.split(",")[0].strip().lower()
+        if not primary:
+            primary = "groq"
+        primary = primary.strip().lower()
+
+        if primary == "groq":
+            groq_m = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+            clean_name = groq_m.split("/")[-1].upper() if "/" in groq_m else groq_m
+            return f"Groq ({clean_name})"
+        elif primary in ("gemini", "google"):
+            return "Google (Gemini 2.5 Flash)"
+        elif primary == "openrouter":
+            return "OpenRouter"
+        elif primary in ("ollama", "local"):
+            ollama_m = os.getenv("OLLAMA_MODEL", "hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M")
+            clean_name = ollama_m.split("/")[-1].replace(":Q4_K_M", "").replace(":latest", "")
+            return f"Local Ollama ({clean_name})"
+        return "Groq (GPT-OSS-120B)"
 
 
 class DynamicModelTracker(BaseCallbackHandler):
@@ -166,20 +197,39 @@ class DynamicModelTracker(BaseCallbackHandler):
     """
     def __init__(self):
         super().__init__()
-        self.active_model = "Groq (Llama 3.3 70B)"
+        self.active_model = LLMModels.get_model_name()
 
-    def on_llm_start(self, serialized, prompts, **kwargs):
+    def _update_from_model(self, serialized, **kwargs):
         name = serialized.get("name") or serialized.get("id", ["unknown"])[-1]
         inv = kwargs.get("invocation_params", {})
-        model_id = inv.get("model") or inv.get("model_name") or name
+        ser_kwargs = serialized.get("kwargs", {}) if isinstance(serialized, dict) else {}
+        model_id = (
+            inv.get("model")
+            or inv.get("model_name")
+            or ser_kwargs.get("model_name")
+            or ser_kwargs.get("model")
+            or name
+        )
 
-        if "Groq" in name or "groq" in str(model_id).lower():
-            self.active_model = "Groq (Llama 3.3 70B)"
-        elif "Google" in name or "Gemini" in name or "gemini" in str(model_id).lower():
+        name_str = str(name).lower()
+        mid_str = str(model_id).lower()
+
+        if "ollama" in name_str or "ollama" in mid_str:
+            clean_name = str(model_id).split("/")[-1].replace(":latest", "")
+            self.active_model = f"Local Ollama ({clean_name})"
+        elif "groq" in name_str or "groq" in mid_str:
+            clean_name = str(model_id).split("/")[-1].upper() if "/" in str(model_id) else str(model_id)
+            self.active_model = f"Groq ({clean_name})"
+        elif "google" in name_str or "gemini" in name_str or "gemini" in mid_str:
             self.active_model = "Google (Gemini 2.5 Flash)"
-        elif "OpenRouter" in name or "openrouter" in str(model_id).lower():
-            self.active_model = "OpenRouter (Llama 3.3 70B)"
-        elif "Ollama" in name or "ollama" in str(model_id).lower():
-            self.active_model = "Ollama (Qwen 3.5 4B)"
+        elif "openrouter" in name_str or "openrouter" in mid_str:
+            clean_name = str(model_id).split("/")[-1].upper() if "/" in str(model_id) else "OpenRouter"
+            self.active_model = f"OpenRouter ({clean_name})"
         else:
-            self.active_model = str(name)
+            self.active_model = str(model_id)
+
+    def on_llm_start(self, serialized, prompts, **kwargs):
+        self._update_from_model(serialized, **kwargs)
+
+    def on_chat_model_start(self, serialized, messages, **kwargs):
+        self._update_from_model(serialized, **kwargs)

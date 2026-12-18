@@ -40,6 +40,17 @@ celery_app = Celery(
     backend=redis_url
 )
 
+from celery.signals import worker_process_init
+
+@worker_process_init.connect
+def warmup_celery_models(**kwargs):
+    """Eagerly warm up FastEmbed embedding model in worker process on boot (0s disk load during task execution)."""
+    try:
+        from app.rag_pipeline.vector_store import QdrantService
+        _ = QdrantService().embedding
+    except Exception as e:
+        pass
+
 @celery_app.task()
 def send_verification_email_task(username:str,email:str,verification_url:str):
     async_to_sync(MailService.send_verification_email)(
@@ -66,9 +77,8 @@ def send_password_reset_email_task(username:str,email:str,reset_url:str):
 from app.core.database import sessionlocal
 
 async def _run_index_video(video_id: UUID):
-    async with sessionlocal() as db:
-        service = VideoIndexingService()
-        await service.index_video(db_video_id=video_id, db=db)
+    service = VideoIndexingService()
+    await service.index_video(db_video_id=video_id)
 
 @celery_app.task()
 def index_video_task(video_id: str):

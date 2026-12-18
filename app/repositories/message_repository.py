@@ -10,7 +10,7 @@ class MessageRepository:
         self.conversation_repo= conversation_repo or ConversationRepository()
 
 
-    async def _save_message(self,conversation_id:UUID, role: MessageRole, content:str, db:AsyncSession ):
+    async def _save_message(self, conversation_id: UUID, role: MessageRole, content: str, db: AsyncSession, model_name: str | None = None):
         """
         Save a single message. 
         """
@@ -18,6 +18,7 @@ class MessageRepository:
             conversation_id=conversation_id,
             role=role,
             content=content,
+            model_name=model_name
         )
 
         db.add(message)
@@ -25,7 +26,7 @@ class MessageRepository:
 
         return message
 
-    async def save_messages(self,conversation_id:UUID, question:str, answer:str, db:AsyncSession)-> tuple[Message, Message]:
+    async def save_messages(self, conversation_id: UUID, question: str, answer: str, db: AsyncSession, model_name: str | None = None) -> tuple[Message, Message]:
         """
         Save both messages at once and commit once.
         """
@@ -41,7 +42,8 @@ class MessageRepository:
                 conversation_id=conversation_id,
                 role=MessageRole.ASSISTANT,
                 content=answer,
-                db=db
+                db=db,
+                model_name=model_name
             )
 
             # Save both messages at once

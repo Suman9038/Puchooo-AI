@@ -129,6 +129,7 @@ class Message(Base):
     )
 
     content = Column(Text, nullable=False)
+    model_name = Column(String(100), nullable=True)
 
     created_at = Column(DateTime(timezone=True), default=func.now()) 
     updated_at = Column(DateTime(timezone=True), default=func.now(), onupdate=func.now())

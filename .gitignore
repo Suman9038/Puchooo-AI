@@ -195,3 +195,5 @@ docs/*
 
 # Graphify generated knowledge graph artifacts
 graphify-out/
+
+skills-lock.json

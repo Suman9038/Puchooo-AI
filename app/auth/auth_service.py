@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.redis import add_token_jti_to_blocklist, set_email_cooldown, email_cooldown_active
 from app.worker.celery import send_verification_email_task, send_welcome_email_task, send_password_reset_email_task
 from app.core.exceptions import (
-    UserAlreadyExists, UserNotExists, InvalidCredentials,
+    UserAlreadyExists, UsernameAlreadyExists, UserNotExists, InvalidCredentials,
     TokenGenerationFailed, InvalidToken, EmailCooldownActive,
     AccountNotVerified
 )
@@ -37,14 +37,30 @@ class AuthService:
 
         existing_user = await UserRepository.get_user_by_email(request.email, db)
         if existing_user:
-            raise UserAlreadyExists()
+            raise UserAlreadyExists("User with this email already exists")
+
+        existing_username = await UserRepository.get_user_by_username(request.username, db)
+        if existing_username:
+            raise UsernameAlreadyExists("Username is already taken. Please choose another username.")
         
         user_data = request.model_dump()
         new_user = User(**user_data)
         new_user.password = await asyncio.to_thread(hash_password, user_data["password"])
         new_user.role = role
 
-        new_user = await UserRepository.create_user(new_user, db)
+        try:
+            new_user = await UserRepository.create_user(new_user, db)
+        except IntegrityError as e:
+            await db.rollback()
+            error_str = str(e).lower()
+            if "username" in error_str:
+                raise UsernameAlreadyExists("Username is already taken. Please choose another username.")
+            elif "email" in error_str:
+                raise UserAlreadyExists("User with this email already exists")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User registration failed due to duplicate details."
+            )
 
         token = create_url_safe_token({"email": new_user.email})
         verification_url = settings.VERIFICATION_URL.format(token=token)

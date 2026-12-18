@@ -3,8 +3,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useAuthStore } from "../store/useAuthStore";
 import gsap from "gsap";
-import { BookOpen, Sparkles, Pencil, MailCheck } from "lucide-react";
-import logo from "../assets/logo.png";
+import { BookOpen, Sparkles, Pencil, MailCheck, CheckCircle2, Circle } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
+import PasswordInput from "../components/PasswordInput";
+import AnimatedBackButton from "../components/AnimatedBackButton";
 
 export default function AuthPage() {
   const [searchParams] = useSearchParams();
@@ -103,7 +105,18 @@ export default function AuthPage() {
         setIsSignupSuccess(true);
       }
     } catch (err) {
-      setError(err.response?.data?.detail || "An error occurred");
+      const data = err.response?.data;
+      if (typeof data?.detail === "string") {
+        setError(data.detail);
+      } else if (Array.isArray(data?.detail) && data.detail[0]?.msg) {
+        setError(data.detail[0].msg);
+      } else if (data?.message) {
+        setError(data.message);
+      } else if (err.message) {
+        setError(err.message);
+      } else {
+        setError("An error occurred");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -132,7 +145,7 @@ export default function AuthPage() {
             </div>
 
             <div className="text-center mt-32 z-20 flex flex-col items-center">
-              <img src={logo} alt="Puchooo.AI" className="w-64 mb-6 drop-shadow-sm" />
+              <BrandLogo variant="horizontal" alt="Puchooo AI" className="w-72 mb-6 drop-shadow-sm" />
               <h1 className="text-5xl font-heading text-slate-800 mb-4 tracking-tighter">
                 Study Smarter,<br/> Not Harder!
               </h1>
@@ -145,9 +158,12 @@ export default function AuthPage() {
 
         {/* Right Side: Framer Motion Form */}
         <div className="flex flex-col items-center w-full max-w-md mx-auto">
+          <div className="w-full flex justify-start mb-3">
+            <AnimatedBackButton to="/" label="Back to Home" />
+          </div>
           <motion.div 
             layout
-            className="w-full bg-white p-6 md:p-8 rounded-[2.5rem] border-cartoon shadow-neubrutalism"
+            className="w-full bg-white dark:bg-slate-900 p-6 md:p-8 rounded-[2.5rem] border-cartoon shadow-neubrutalism text-slate-900 dark:text-slate-100 transition-colors"
           >
             {isSignupSuccess ? (
               <div className="flex flex-col items-center justify-center text-center py-6">
@@ -174,17 +190,17 @@ export default function AuthPage() {
               <>
                 {/* Mobile-only Logo & Brand */}
                 <div className="md:hidden flex items-center justify-center gap-2 mb-6">
-                  <img src={logo} alt="Puchooo.AI Logo" className="h-9 w-auto object-contain drop-shadow-sm" />
+                  <BrandLogo variant="symbol" alt="Puchooo AI Logo" className="h-9 w-auto object-contain drop-shadow-sm" />
                   <span className="font-heading font-black text-2xl text-slate-900 tracking-tight">
-                    Puchooo<span className="text-purple-600">.AI</span>
+                    Puchooo<span className="text-purple-600 dark:text-purple-400">.AI</span>
                   </span>
                 </div>
 
                 <motion.div layout className="mb-8 text-center">
-                  <h2 className="text-3xl font-heading text-slate-800 mb-2">
+                  <h2 className="text-3xl font-heading text-slate-800 dark:text-white mb-2">
                 {isLogin ? "Welcome Back!" : "Create Account"}
               </h2>
-              <p className="text-slate-500">
+              <p className="text-slate-500 dark:text-slate-400">
                 {isLogin ? "Log in to access your study materials." : "Sign up to start chatting with videos."}
               </p>
             </motion.div>
@@ -195,8 +211,8 @@ export default function AuthPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className={`p-4 mb-6 rounded-2xl border-2 font-semibold text-sm ${
                   error.includes("successfully") 
-                    ? "bg-pastel-mint/50 border-green-400 text-green-800"
-                    : "bg-red-100 border-red-400 text-red-800"
+                    ? "bg-pastel-mint/50 border-green-400 text-green-800 dark:text-green-300"
+                    : "bg-red-100 dark:bg-red-950/60 border-red-400 dark:border-red-800 text-red-800 dark:text-red-300"
                 }`}
               >
                 {error}
@@ -214,39 +230,39 @@ export default function AuthPage() {
                   >
                     <div className="grid grid-cols-2 gap-4">
                       <div className="flex flex-col gap-1">
-                        <label className="text-sm font-bold text-slate-700 ml-2">First Name</label>
+                        <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">First Name</label>
                         <input
                           type="text"
                           name="first_name"
                           required={!isLogin}
                           value={formData.first_name}
                           onChange={handleChange}
-                          className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white font-bold placeholder-slate-400"
+                          className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                           placeholder="John"
                         />
                       </div>
                       <div className="flex flex-col gap-1">
-                        <label className="text-sm font-bold text-slate-700 ml-2">Last Name</label>
+                        <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">Last Name</label>
                         <input
                           type="text"
                           name="last_name"
                           required={!isLogin}
                           value={formData.last_name}
                           onChange={handleChange}
-                          className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white font-bold"
+                          className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                           placeholder="Doe"
                         />
                       </div>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label className="text-sm font-bold text-slate-700 ml-2">Username</label>
+                      <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">Username</label>
                       <input
                         type="text"
                         name="username"
                         required={!isLogin}
                         value={formData.username}
                         onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white font-bold"
+                        className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                         placeholder="johndoe123"
                       />
                     </div>
@@ -255,32 +271,30 @@ export default function AuthPage() {
               </AnimatePresence>
 
               <div className="flex flex-col gap-1">
-                <label className="text-sm font-bold text-slate-700 ml-2">Email Address</label>
+                <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">Email Address</label>
                 <input
                   type="email"
                   name="email"
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white font-bold"
+                  className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
                   placeholder="hello@example.com"
                 />
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-sm font-bold text-slate-700 ml-2">Password</label>
-                <input
-                  type="password"
+                <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-2">Password</label>
+                <PasswordInput
                   name="password"
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-2xl border-cartoon shadow-neubrutalism-sm focus:border-slate-900 focus:shadow-neubrutalism outline-none transition-all bg-white font-bold"
                   placeholder="••••••••"
                 />
                 {isLogin && (
                   <div className="flex justify-end mt-1">
-                    <Link to="/forgot-password" className="text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">
+                    <Link to="/forgot-password" className="text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-purple-400 transition-colors">
                       Forgot Password?
                     </Link>
                   </div>
@@ -288,31 +302,56 @@ export default function AuthPage() {
               </div>
 
               {!isLogin && password.length > 0 && (
-                <div className="p-3 bg-slate-50 rounded-2xl border-2 border-slate-200 text-xs flex flex-col gap-1.5 transition-all">
-                  <p className="font-bold text-slate-500 mb-0.5">Password Requirements:</p>
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <span className={isMinLength ? "text-green-600" : "text-slate-400"}>
-                      {isMinLength ? "✓" : "○"} At least 8 characters
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-xs flex flex-col gap-1.5 transition-all">
+                  <p className="font-bold text-slate-500 dark:text-slate-400 mb-0.5">Password Requirements:</p>
+                  <div className="flex items-center gap-2 font-bold text-xs">
+                    {isMinLength ? (
+                      <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                    ) : (
+                      <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                    )}
+                    <span className={isMinLength ? "text-green-700" : "text-slate-500"}>
+                      At least 8 characters
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <span className={hasUppercase ? "text-green-600" : "text-slate-400"}>
-                      {hasUppercase ? "✓" : "○"} One uppercase letter (A-Z)
+                  <div className="flex items-center gap-2 font-bold text-xs">
+                    {hasUppercase ? (
+                      <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                    ) : (
+                      <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                    )}
+                    <span className={hasUppercase ? "text-green-700" : "text-slate-500"}>
+                      One uppercase letter (A-Z)
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <span className={hasLowercase ? "text-green-600" : "text-slate-400"}>
-                      {hasLowercase ? "✓" : "○"} One lowercase letter (a-z)
+                  <div className="flex items-center gap-2 font-bold text-xs">
+                    {hasLowercase ? (
+                      <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                    ) : (
+                      <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                    )}
+                    <span className={hasLowercase ? "text-green-700" : "text-slate-500"}>
+                      One lowercase letter (a-z)
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <span className={hasNumber ? "text-green-600" : "text-slate-400"}>
-                      {hasNumber ? "✓" : "○"} One number (0-9)
+                  <div className="flex items-center gap-2 font-bold text-xs">
+                    {hasNumber ? (
+                      <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                    ) : (
+                      <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                    )}
+                    <span className={hasNumber ? "text-green-700" : "text-slate-500"}>
+                      One number (0-9)
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 font-bold">
-                    <span className={hasSpecial ? "text-green-600" : "text-slate-400"}>
-                      {hasSpecial ? "✓" : "○"} One special character (!@#$%^&*)
+                  <div className="flex items-center gap-2 font-bold text-xs">
+                    {hasSpecial ? (
+                      <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                    ) : (
+                      <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                    )}
+                    <span className={hasSpecial ? "text-green-700" : "text-slate-500"}>
+                      One special character (!@#$%^&*)
                     </span>
                   </div>
                 </div>

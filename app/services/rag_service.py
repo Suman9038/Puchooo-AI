@@ -21,6 +21,11 @@ from app.services.video_service import VideoService
 from app.schemas.video_schema import VideoProcessRequest
 
 class RagService:
+    # Class-level chain cache: shared across all instances/requests in same process.
+    # Key = str(video_id), Value = built rag_chain object.
+    # Thread-safe under asyncio (Python GIL). Max ~32 entries ~ negligible memory.
+    _chain_cache: dict = {}
+
     def __init__(
         self,
         qdrant_service: QdrantService | None = None,
@@ -132,19 +137,21 @@ class RagService:
         return conversation
 
     async def get_user_conversations(
-    self,
-    user_id: UUID,
-    db: AsyncSession,
-    video_id: UUID | None = None
+        self,
+        user_id: UUID,
+        db: AsyncSession,
+        video_id: UUID | None = None,
+        skip: int = 0,
+        limit: int | None = None
     ):
         """
         Return conversations belonging to a user,
-        optionally filtered by video.
+        optionally filtered by video and paginated.
         """
 
         logger.info(
             f"Fetching conversations | "
-            f"user={user_id} | video={video_id}"
+            f"user={user_id} | video={video_id} | skip={skip} | limit={limit}"
         )
 
         conversations = (
@@ -152,7 +159,9 @@ class RagService:
             .get_user_conversation(
                 user_id=user_id,
                 db=db,
-                video_id=video_id
+                video_id=video_id,
+                skip=skip,
+                limit=limit
             )
         )
 
@@ -300,7 +309,8 @@ class RagService:
                 conversation_id=conversation_id,
                 question=question,
                 answer=answer,
-                db=db
+                db=db,
+                model_name=LLMModels.get_model_name()
             )
 
             return AskQuestionResponse(
@@ -330,7 +340,7 @@ class RagService:
         full_answer = ""
         rag_chain = self._build_rag_chain(youtube_video_id)
         tracker = DynamicModelTracker()
-        model_name_sent = False
+        last_emitted_model = None
 
         try:
             async for chunk in rag_chain.astream(
@@ -341,10 +351,10 @@ class RagService:
                 },
                 config={"callbacks": [tracker]}
             ):
-                # Emit the actual responding model as soon as generation starts
-                if not model_name_sent and tracker.active_model:
+                # Emit the actual responding model as soon as generation starts or if model updates
+                if tracker.active_model and tracker.active_model != last_emitted_model:
                     yield f"data: {json.dumps({'model': tracker.active_model})}\n\n"
-                    model_name_sent = True
+                    last_emitted_model = tracker.active_model
 
                 if "answer" in chunk:
                     token = chunk["answer"]
@@ -372,7 +382,8 @@ class RagService:
                             conversation_id=conversation_id,
                             question=question,
                             answer=full_answer,
-                            db=persist_db
+                            db=persist_db,
+                            model_name=tracker.active_model
                         )
                         logger.info(f"Streamed messages successfully persisted for conversation={conversation_id}")
                 except Exception as save_err:
@@ -400,15 +411,14 @@ class RagService:
 
 
     def _build_rag_chain(self, video_id):
-        retriever = self.qdrant_service.get_video_retriever(
-            str(video_id)
-        )
-        print(f"\n🚀 [Puchooo AI] RAG Chain initialized with LLM: {type(self.llm).__name__}\n")
-
-        return RagChain.build_chain(
-            self.llm,
-            retriever
-        )
+        key = str(video_id)
+        if key not in RagService._chain_cache:
+            retriever = self.qdrant_service.get_video_retriever(key)
+            RagService._chain_cache[key] = RagChain.build_chain(self.llm, retriever)
+            logger.info(f"RAG chain built and cached for video: {key}")
+        else:
+            logger.info(f"RAG chain cache HIT for video: {key}")
+        return RagService._chain_cache[key]
 
     async def _update_conversation_title(
     self,

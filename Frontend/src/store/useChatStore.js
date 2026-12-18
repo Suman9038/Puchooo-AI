@@ -31,14 +31,18 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
-  fetchConversations: async (videoId = null) => {
+  fetchConversations: async (videoId = null, page = 1, limit = 20) => {
     if (get().isFetchingConversations) return;
     set({ isFetchingConversations: true });
     try {
-      const url = videoId ? `/chat/conversations?video_id=${videoId}` : "/chat/conversations";
+      const params = new URLSearchParams();
+      if (videoId) params.append("video_id", videoId);
+      params.append("page", page);
+      params.append("limit", limit);
+      const url = `/chat/conversations?${params.toString()}`;
       const response = await api.get(url);
       const current = get().conversations;
-      const isSame = !videoId && Array.isArray(current) && current.length === response.data.length &&
+      const isSame = !videoId && page === 1 && Array.isArray(current) && current.length === response.data.length &&
         current.every((c, i) => c.id === response.data[i]?.id && c.title === response.data[i]?.title);
 
       set({ 
@@ -93,6 +97,21 @@ export const useChatStore = create((set, get) => ({
         return;
       }
       
+      // If video status is not READY, refresh it immediately from server to avoid stale cached state
+      if (conv.video?.id && conv.video.status !== "READY") {
+        try {
+          const statusRes = await api.get(`/videos/${conv.video.id}/status`);
+          if (statusRes.data?.status) {
+            conv = {
+              ...conv,
+              video: { ...conv.video, status: statusRes.data.status }
+            };
+          }
+        } catch (statusErr) {
+          console.warn("Could not refresh video status on conversation select", statusErr);
+        }
+      }
+
       const messagesRes = await api.get(`/chat/conversations/${id}/messages`);
       const rawMessages = Array.isArray(messagesRes.data) ? messagesRes.data : [];
       const sortedMessages = [...rawMessages].sort(
@@ -101,6 +120,29 @@ export const useChatStore = create((set, get) => ({
       set({ activeConversation: { ...conv, messages: sortedMessages }, isLoading: false });
     } catch (err) {
       set({ error: "Failed to load chat", isLoading: false });
+    }
+  },
+
+  reprocessVideo: async (videoId, conversationId) => {
+    try {
+      const res = await api.post(`/videos/${videoId}/reprocess`);
+      const newStatus = res.data?.status || "PENDING";
+      set((state) => ({
+        activeConversation: state.activeConversation?.id === conversationId ? {
+          ...state.activeConversation,
+          video: {
+            ...state.activeConversation.video,
+            status: newStatus
+          }
+        } : state.activeConversation,
+        conversations: state.conversations.map(c =>
+          c.video?.id === videoId ? { ...c, video: { ...c.video, status: newStatus } } : c
+        )
+      }));
+      return res.data;
+    } catch (err) {
+      console.error("Failed to reprocess video:", err);
+      throw err;
     }
   },
 
@@ -316,7 +358,7 @@ export const useChatStore = create((set, get) => ({
         const msgs = state.activeConversation.messages || [];
         const newMsgs = msgs.map(msg =>
           msg.id === aiMessageId && !msg.content
-            ? { ...msg, content: "⚠️ Response interrupted. Please ask again." }
+            ? { ...msg, content: "Response interrupted. Please ask again." }
             : msg
         );
         return {

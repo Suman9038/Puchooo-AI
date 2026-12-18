@@ -1,9 +1,35 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+:root {
+  --bg-main: #fffdf5;
+  --text-main: #0f172a;
+  --card-bg: #ffffff;
+  --nav-bg: rgba(255, 255, 255, 0.95);
+  --border-color-cartoon: #000000;
+  --shadow-color-cartoon: rgba(0, 0, 0, 1);
+  --card-subtle-bg: #f8fafc;
+  --input-bg: #ffffff;
+  --text-muted: #64748b;
+}
+
+[data-theme="dark"], .dark {
+  --bg-main: #0c0f17;
+  --text-main: #f8fafc;
+  --card-bg: #151b28;
+  --nav-bg: rgba(21, 27, 40, 0.94);
+  --border-color-cartoon: #000000;
+  --shadow-color-cartoon: rgba(0, 0, 0, 1);
+  --card-subtle-bg: #1c2436;
+  --input-bg: #1c2436;
+  --text-muted: #94a3b8;
+}
+
 @theme {
   --color-primary: #7C3AED;
-  --color-background: #fffdf5; /* slightly warmer white */
+  --color-background: var(--bg-main);
   
   --color-pastel-mint: #4ade80; /* Brighter mint */
   --color-pastel-peach: #f472b6; /* Hot pink */
@@ -49,10 +75,11 @@
 
 @layer base {
   body {
-    background-color: var(--color-background);
-    color: #0f172a;
+    background-color: var(--bg-main);
+    color: var(--text-main);
     font-family: var(--font-body);
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -71,12 +98,12 @@
   }
 
   .card-cartoon {
-    background-color: rgba(255, 255, 255, 1);
+    background-color: var(--card-bg);
     border-radius: 1rem;
     border-width: var(--border-width-cartoon);
     border-color: var(--border-color-cartoon);
     box-shadow: var(--shadow-neubrutalism);
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
   }
 
   .card-cartoon:hover {

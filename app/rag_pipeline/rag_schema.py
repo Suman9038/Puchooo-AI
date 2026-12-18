@@ -22,16 +22,22 @@ class AskQuestionRequest(BaseModel):
 
 from datetime import datetime
 from uuid import UUID
-from typing import Optional
-from pydantic import ConfigDict
+from typing import Optional, List
+from pydantic import ConfigDict, Field
 from app.models.models import MessageRole
 
 class MessageResponse(BaseModel):
     id: UUID
     role: MessageRole
     content: str
+    model_name: Optional[str] = None
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+class VideoPrimerResponse(BaseModel):
+    summary: str = Field(description="2-sentence executive summary of what this video teaches")
+    key_takeaways: List[str] = Field(description="Top 3 core concepts covered in the video")
+    starter_questions: List[str] = Field(description="3 smart, high-value questions a student should ask")
 
 class VideoMiniResponse(BaseModel):
     id: UUID

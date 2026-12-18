@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { KeyRound, Mail, ArrowLeft, MailCheck } from "lucide-react";
 import gsap from "gsap";
 import { useAuthStore } from "../store/useAuthStore";
+import AnimatedBackButton from "../components/AnimatedBackButton";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -42,9 +43,9 @@ export default function ForgotPasswordPage() {
   return (
     <div className="min-h-[100dvh] flex items-center justify-center bg-[#FDFBF7] px-4 py-12">
       <div className="w-full max-w-md">
-        <Link to="/login" className="inline-flex items-center gap-2 mb-6 text-slate-500 font-bold hover:text-slate-800 transition-colors cursor-pointer">
-          <ArrowLeft size={20} /> Back to login
-        </Link>
+        <div className="w-full flex justify-start mb-4">
+          <AnimatedBackButton to="/login" label="Back to Login" />
+        </div>
         <motion.div
           layout
           initial={{ opacity: 0, y: 20 }}

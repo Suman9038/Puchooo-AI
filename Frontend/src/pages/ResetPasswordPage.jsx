@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import { LockKeyhole, CheckCircle2 } from "lucide-react";
+import { LockKeyhole, CheckCircle2, Eye, EyeOff, Circle } from "lucide-react";
 import gsap from "gsap";
 import { useAuthStore } from "../store/useAuthStore";
+import AnimatedBackButton from "../components/AnimatedBackButton";
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -69,6 +70,9 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-[100dvh] flex items-center justify-center bg-[#FDFBF7] px-4 py-12">
       <div className="w-full max-w-md">
+        <div className="w-full flex justify-start mb-3">
+          <AnimatedBackButton to="/login" label="Back to Login" />
+        </div>
         <motion.div
           layout
           initial={{ opacity: 0, y: 20 }}
@@ -107,42 +111,92 @@ export default function ResetPasswordPage() {
                     placeholder=" "
                   />
                   <label className="ml-10 text-slate-500">New Password</label>
-                  <button
+                  <motion.button
                     type="button"
                     onClick={togglePasswordVisibility}
-                    className="password-toggle-btn"
+                    whileHover={{ scale: 1.15 }}
+                    whileTap={{ scale: 0.9 }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 rounded-xl text-slate-500 hover:text-slate-900 transition-colors z-10 cursor-pointer"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
+                    <AnimatePresence mode="wait" initial={false}>
+                      {showPassword ? (
+                        <motion.div
+                          key="eye-off"
+                          initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+                          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                          exit={{ opacity: 0, scale: 0.6, rotate: 20 }}
+                          transition={{ duration: 0.15 }}
+                          className="text-purple-600"
+                        >
+                          <EyeOff size={20} strokeWidth={2.4} />
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="eye"
+                          initial={{ opacity: 0, scale: 0.6, rotate: 20 }}
+                          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                          exit={{ opacity: 0, scale: 0.6, rotate: -20 }}
+                          transition={{ duration: 0.15 }}
+                        >
+                          <Eye size={20} strokeWidth={2.4} />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.button>
                 </div>
 
                 {password.length > 0 && (
                   <div className="p-3 bg-slate-50 rounded-2xl border-2 border-slate-200 text-xs flex flex-col gap-1.5 transition-all">
                     <p className="font-bold text-slate-500 mb-0.5">Password Requirements:</p>
-                    <div className="flex items-center gap-1.5 font-bold">
-                      <span className={isMinLength ? "text-green-600" : "text-slate-400"}>
-                        {isMinLength ? "✓" : "○"} At least 8 characters
+                    <div className="flex items-center gap-2 font-bold text-xs">
+                      {isMinLength ? (
+                        <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                      ) : (
+                        <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                      )}
+                      <span className={isMinLength ? "text-green-700" : "text-slate-500"}>
+                        At least 8 characters
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 font-bold">
-                      <span className={hasUppercase ? "text-green-600" : "text-slate-400"}>
-                        {hasUppercase ? "✓" : "○"} One uppercase letter (A-Z)
+                    <div className="flex items-center gap-2 font-bold text-xs">
+                      {hasUppercase ? (
+                        <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                      ) : (
+                        <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                      )}
+                      <span className={hasUppercase ? "text-green-700" : "text-slate-500"}>
+                        One uppercase letter (A-Z)
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 font-bold">
-                      <span className={hasLowercase ? "text-green-600" : "text-slate-400"}>
-                        {hasLowercase ? "✓" : "○"} One lowercase letter (a-z)
+                    <div className="flex items-center gap-2 font-bold text-xs">
+                      {hasLowercase ? (
+                        <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                      ) : (
+                        <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                      )}
+                      <span className={hasLowercase ? "text-green-700" : "text-slate-500"}>
+                        One lowercase letter (a-z)
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 font-bold">
-                      <span className={hasNumber ? "text-green-600" : "text-slate-400"}>
-                        {hasNumber ? "✓" : "○"} One number (0-9)
+                    <div className="flex items-center gap-2 font-bold text-xs">
+                      {hasNumber ? (
+                        <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                      ) : (
+                        <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                      )}
+                      <span className={hasNumber ? "text-green-700" : "text-slate-500"}>
+                        One number (0-9)
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 font-bold">
-                      <span className={hasSpecial ? "text-green-600" : "text-slate-400"}>
-                        {hasSpecial ? "✓" : "○"} One special character (!@#$%^&*)
+                    <div className="flex items-center gap-2 font-bold text-xs">
+                      {hasSpecial ? (
+                        <CheckCircle2 size={14} className="text-green-600 shrink-0" strokeWidth={2.5} />
+                      ) : (
+                        <Circle size={14} className="text-slate-400 shrink-0" strokeWidth={2} />
+                      )}
+                      <span className={hasSpecial ? "text-green-700" : "text-slate-500"}>
+                        One special character (!@#$%^&*)
                       </span>
                     </div>
                   </div>

@@ -20,6 +20,15 @@ class UserRepository:
         return result.scalar_one_or_none()
 
     @staticmethod
+    async def get_user_by_username(username: str, db: AsyncSession) -> Optional[User]:
+        """
+        Fetch a user by their username.
+        Returns None if user does not exist.
+        """
+        result = await db.execute(select(User).where(User.username == username))
+        return result.scalar_one_or_none()
+
+    @staticmethod
     async def get_user_by_id(user_id: UUID, db: AsyncSession) -> Optional[User]:
         """
         Fetch a user by their unique ID.

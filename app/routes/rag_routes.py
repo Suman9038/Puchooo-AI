@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
@@ -15,8 +15,10 @@ from app.rag_pipeline.rag_schema import (
     AskQuestionRequest,
     MessageResponse,
     ConversationResponse,
-    CreateConversationResponse
+    CreateConversationResponse,
+    VideoPrimerResponse
 )
+from app.rag_pipeline.primer import VideoPrimerAgent
 
 router = APIRouter(
     prefix="/chat",
@@ -55,19 +57,44 @@ async def create_conversation(
 @router.get("/conversations", status_code=status.HTTP_200_OK, response_model=List[ConversationResponse])
 async def get_user_conversations(
     video_id: UUID | None = None,
+    page: int = 1,
+    limit: int = 20,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(any_user),
     rag_service: RagService = Depends(get_rag_service)
 ):
     """
-    Get conversations for the current user, optionally filtered by video.
+    Get conversations for the current user, optionally filtered by video and paginated.
     """
+    skip = max(0, (page - 1) * limit)
     conversations = await rag_service.get_user_conversations(
         user_id=current_user.id,
         db=db,
-        video_id=video_id
+        video_id=video_id,
+        skip=skip,
+        limit=limit
     )
     return conversations
+
+@router.get("/videos/{video_id}/primer", status_code=status.HTTP_200_OK, response_model=VideoPrimerResponse)
+async def get_video_primer(
+    video_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(any_user),
+    rag_service: RagService = Depends(get_rag_service)
+):
+    """
+    Fast Primer Agent: Instant zero-shot cheat sheet & starter questions via Groq.
+    Available before full transcript indexing completes.
+    """
+    video = await rag_service.video_repo.get_by_video_id(video_id, db)
+    if not video:
+        raise HTTPException(status_code=404, detail="Video not found")
+    primer = await VideoPrimerAgent.generate_primer(
+        video_title=video.title or video.youtube_video_id,
+        language=video.language or "en"
+    )
+    return primer
 
 from app.schemas.video_schema import VideoResponse
 @router.get("/videos", status_code=status.HTTP_200_OK, response_model=List[VideoResponse])

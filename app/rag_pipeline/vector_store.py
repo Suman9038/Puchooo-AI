@@ -152,7 +152,7 @@ class QdrantService:
         except Exception as e:
             logger.error(f"Failed to check/create Qdrant collection: {e}")
 
-    def add_documents(self, documents, batch_size: int = 16):
+    def add_documents(self, documents, batch_size: int = 100):
         if not documents:
             logger.warning("No documents provided to add to Qdrant.")
             return
